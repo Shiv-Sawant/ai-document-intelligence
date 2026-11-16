@@ -4,8 +4,7 @@ from sqlalchemy import text
 from app.core.database import engine
 from app.api.auth import router as auth_router
 from app.api.documents import router as document_router
-from app.models.user import User
-from app.models.document import Document
+import app.models
 
 app = FastAPI(
     title="AI Document Intelligence API",
