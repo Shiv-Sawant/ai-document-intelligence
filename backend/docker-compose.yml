@@ -1,0 +1,16 @@
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg17
+    container_name: ai_document_postgres
+    environment:
+      POSTGRES_USER: ai_user
+      POSTGRES_PASSWORD: local_dev_password
+      POSTGRES_DB: ai_documents
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+volumes:
+  postgres_data:
