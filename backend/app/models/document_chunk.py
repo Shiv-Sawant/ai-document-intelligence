@@ -27,4 +27,8 @@ class DocumentChunk(Base):
 
     content: Mapped[str] = mapped_column(Text, nullable=False)
 
+<<<<<<< HEAD
     embedding: Mapped[list[float] | None] = mapped_column(VECTOR(768), nullable=True)
+=======
+    embedding: Mapped[list[float] | None] = mapped_column(VECTOR(1536), nullable=True)
+>>>>>>> origin/main

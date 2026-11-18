@@ -7,12 +7,17 @@ from fastapi.concurrency import run_in_threadpool
 from app.services.text_extractor import extract_text
 
 from sqlalchemy.ext.asyncio import AsyncSession
+<<<<<<< HEAD
 from sqlalchemy import select, delete
+=======
+from sqlalchemy import select
+>>>>>>> origin/main
 
 from app.api.auth import get_current_user
 from app.core.database import get_db
 from app.models.document import Document
 from app.models.user import User
+<<<<<<< HEAD
 from app.models.document_chunk import DocumentChunk
 from app.services.text_extractor import extract_text
 from app.services.text_chunker import chunk_text
@@ -21,6 +26,8 @@ from app.services.embedding_service import generate_embedding
 import logging
 
 logger = logging.getLogger(__name__)
+=======
+>>>>>>> origin/main
 
 router = APIRouter(prefix="/api/documents", tags=["Documents"])
 
@@ -240,6 +247,7 @@ async def extract_document_text(
     }
 
 
+<<<<<<< HEAD
 @router.post("/{document_id}/process")
 async def process_document(
     document_id: uuid.UUID,
@@ -325,3 +333,6 @@ async def process_document(
             status_code=500,
             detail="Document processing failed",
         )
+=======
+#  eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIyNGNmYmI3Yi1mNGMxLTQ4MzAtOGJjOC02ZjdmNGFjZDVjMmQiLCJleHAiOjE3OTQ4MzAxNTh9._QpxEKINAKHeSmHnOBqYvT9NSmZw8MJlRyGHxwW6qao
+>>>>>>> origin/main
