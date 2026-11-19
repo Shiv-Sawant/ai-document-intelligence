@@ -42,6 +42,7 @@ async def upload_document(
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
+    print(file)
     filename = file.filename or ""
     extension = Path(filename).suffix.lower()
 
