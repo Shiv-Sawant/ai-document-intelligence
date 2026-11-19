@@ -4,11 +4,9 @@ from sqlalchemy import text
 from app.core.database import engine
 from app.api.auth import router as auth_router
 from app.api.documents import router as document_router
-<<<<<<< HEAD
 from app.api.search import router as search_router
+from app.api.qa import router as qa_router
 
-=======
->>>>>>> origin/main
 import app.models
 
 app = FastAPI(
@@ -27,10 +25,8 @@ app.add_middleware(
 
 app.include_router(auth_router)
 app.include_router(document_router)
-<<<<<<< HEAD
 app.include_router(search_router)
-=======
->>>>>>> origin/main
+app.include_router(qa_router)
 
 
 @app.get("/api/health")
