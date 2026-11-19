@@ -4,7 +4,7 @@ from pathlib import Path
 
 from fastapi import APIRouter, HTTPException, status, UploadFile, Depends, File
 from fastapi.concurrency import run_in_threadpool
-from app.services.text_extractor import extract_text
+from fastapi.responses import FileResponse
 
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, delete
@@ -17,6 +17,7 @@ from app.models.document_chunk import DocumentChunk
 from app.services.text_extractor import extract_text
 from app.services.text_chunker import chunk_text
 from app.services.embedding_service import generate_embedding
+from app.services.text_extractor import extract_text
 
 import logging
 
@@ -326,3 +327,57 @@ async def process_document(
             status_code=500,
             detail="Document processing failed",
         )
+
+
+@router.get("/{document_id}/file")
+async def view_document_file(
+    document_id: uuid.UUID,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    result = await db.execute(
+        select(Document).where(
+            Document.id == document_id,
+            Document.user_id == current_user.id,
+        )
+    )
+
+    document = result.scalar_one_or_none()
+
+    if document is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Document not found",
+        )
+
+    if Path(document.filename).suffix.lower() != ".pdf":
+        raise HTTPException(
+            status_code=415,
+            detail="PDF preview is supported only for PDF files",
+        )
+
+    uploads_root = (Path(__file__).resolve().parents[2] / "uploads").resolve()
+
+    file_path = Path(document.storage_path).resolve()
+
+    if not file_path.is_relative_to(uploads_root):
+        raise HTTPException(
+            status_code=404,
+            detail="Document file not found",
+        )
+    if not file_path.is_file():
+        raise HTTPException(
+            status_code=404,
+            detail="Document file not found",
+        )
+
+    return FileResponse(
+        path=str(file_path),
+        media_type="application/pdf",
+        filename=document.filename,
+        content_disposition_type="inline",
+        headers={
+            "X-Content-Type-Options": "nosniff",
+            "Cache-Control": "private, no-store",
+        },
+    )

@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import type { AskResponse } from '../api/qa'
+import type { AskResponse, Source } from '../api/qa'
 import { useDocuments } from '../hooks/useDocuments'
 import { useAskQuestion } from '../hooks/useAskQuestion'
 import { isAxiosError } from 'axios'
@@ -7,11 +7,14 @@ import { ArrowLeft, Bot, FileText, LoaderCircle, Send } from 'lucide-react'
 import { Link } from 'react-router'
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import PdfViewer from '../components/PdfViewer'
+import CitationText from '../components/CitationText'
 
 const ChatPage = () => {
     const [question, setQuestion] = useState('')
     const [documentId, setDocumentId] = useState('')
     const [history, setHistory] = useState<AskResponse[]>([])
+    const [selectedSource, setSelectedSource] = useState<Source | null>(null)
 
     const documentsQuery = useDocuments()
     const askMutation = useAskQuestion()
@@ -80,6 +83,7 @@ const ChatPage = () => {
                         id="document"
                         value={documentId}
                         onChange={(e) => {
+                            console.log(e.target.value)
                             setDocumentId(e.target.value);
                             setHistory([]);
                         }}
@@ -88,11 +92,14 @@ const ChatPage = () => {
                     >
                         <option value="">All processed documents</option>
 
-                        {documents.map((document) => (
-                            <option key={document.id} value={document.id}>
-                                {document.filename}
-                            </option>
-                        ))}
+                        {documents.map((document) => {
+                            console.log(document.id, document, "documentdocument")
+                            return (
+                                <option key={document.id} value={document.id}>
+                                    {document.filename}
+                                </option>
+                            )
+                        })}
                     </select>
                 </div>
 
@@ -129,30 +136,14 @@ const ChatPage = () => {
                                         remarkPlugins={[remarkGfm]}
                                         components={{
                                             p: ({ children }) => (
-                                                <p className="mb-3">{children}</p>
-                                            ),
-                                            ul: ({ children }) => (
-                                                <ul className="mb-4 list-disc space-y-2 pl-6">
-                                                    {children}
-                                                </ul>
-                                            ),
-                                            ol: ({ children }) => (
-                                                <ol className="mb-4 list-decimal space-y-2 pl-6">
-                                                    {children}
-                                                </ol>
-                                            ),
-                                            li: ({ children }) => (
-                                                <li>{children}</li>
-                                            ),
-                                            strong: ({ children }) => (
-                                                <strong className="font-semibold text-white">
-                                                    {children}
-                                                </strong>
-                                            ),
-                                            code: ({ children }) => (
-                                                <code className="rounded bg-slate-800 px-1.5 py-0.5 text-blue-300">
-                                                    {children}
-                                                </code>
+                                                <p className="mb-3">
+                                                    <CitationText
+                                                        sources={item.sources}
+                                                        onSourceClick={setSelectedSource}
+                                                    >
+                                                        {children}
+                                                    </CitationText>
+                                                </p>
                                             ),
                                         }}
                                     >
@@ -168,9 +159,12 @@ const ChatPage = () => {
 
                                         <div className="space-y-2">
                                             {item.sources.map((source) => (
-                                                <div
+                                                <button
                                                     key={source.chunk_id}
-                                                    className="flex items-center gap-3 rounded-lg bg-slate-800 p-3"
+                                                    type='button'
+                                                    onClick={() => setSelectedSource(source)}
+                                                    className="flex w-full items-center gap-3 rounded-lg bg-slate-800 p-3 text-left transition hover:bg-slate-700 focus-visible:outline-2 focus-visible:outline-blue-400"
+                                                    aria-label={`Open source ${source.source_number}, ${source.filename}, page ${source.page_number}`}
                                                 >
                                                     <FileText
                                                         size={18}
@@ -188,7 +182,7 @@ const ChatPage = () => {
                                                             {(source.similarity * 100).toFixed(1)}%
                                                         </p>
                                                     </div>
-                                                </div>
+                                                </button>
                                             ))}
                                         </div>
                                     </div>
@@ -236,6 +230,18 @@ const ChatPage = () => {
                     </button>
                 </form>
             </main>
+
+            {
+                selectedSource && (
+                    <PdfViewer
+                        documentId={documentId}
+                        filename={selectedSource.filename}
+                        pageNumber={selectedSource.page_number}
+                        key={selectedSource.document_id}
+                        onClose={() => setSelectedSource(null)}
+                    />
+                )
+            }
         </div>
     )
 }
