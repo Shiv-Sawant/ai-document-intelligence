@@ -1,30 +1,14 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { loginUser } from "../api/auth";
-import { useNavigate } from "react-router";
+import { useContext } from "react";
+import { AuthContext } from "../context/auth-context";
 
 
 export function useAuth() {
-    const navigate = useNavigate()
-    const queryClient = useQueryClient()
-    const loginMutation = useMutation({
-        mutationFn: loginUser,
-        onSuccess: (data) => {
-            queryClient.clear();
-            sessionStorage.setItem('access_token', data.access_token)
-            navigate("/dashboard", { replace: true })
-        }
-    })
-
-    const logout = () => {
-        queryClient.clear();
-        sessionStorage.removeItem("access_token");
-        navigate("/login", { replace: true });
+    const context = useContext(AuthContext)
+    if (!context) {
+        throw new Error(
+            'useAuth must be used inside AuthProvider'
+        )
     }
 
-    return {
-        login: loginMutation.mutate,
-        isLoading: loginMutation.isPending,
-        error: loginMutation.error,
-        logout
-    }
+    return context
 }

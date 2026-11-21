@@ -49,8 +49,8 @@ const DashboardPage = () => {
     setError("")
 
     try {
-      const result = await processMutation.mutateAsync(id)
-      setMessage(`Processing completed. ${result.chunks_created} chunks created`)
+      await processMutation.mutateAsync(id)
+      setMessage(`Document processing started. The status will update automatically`)
     } catch (error) {
       setError(getErrorMessage(error));
     }
@@ -229,24 +229,36 @@ const DashboardPage = () => {
                 </div>
 
                 <div className="flex gap-2">
-                  {doc.status !== "completed" && (
+                  {(doc.status === "uploaded" || doc.status === "failed") && (
                     <button
+                      type="button"
                       onClick={() => handleProcess(doc.id)}
                       disabled={processMutation.isPending}
                       className="rounded-lg bg-slate-800 px-4 py-2 text-sm hover:bg-slate-700 disabled:opacity-50"
                     >
                       {processMutation.isPending &&
                         processMutation.variables === doc.id
-                        ? "Processing..."
-                        : "Process"}
+                        ? "Starting..."
+                        : doc.status === "failed"
+                          ? "Retry"
+                          : "Process"}
                     </button>
                   )}
 
+                  {doc.status === "processing" && (
+                    <div className="flex items-center gap-2 px-3 text-sm text-blue-400">
+                      <LoaderCircle size={16} className="animate-spin" />
+                      Processing...
+                    </div>
+                  )}
+
                   <button
+                    type="button"
                     onClick={() => handleDelete(doc.id)}
                     disabled={
                       deleteMutation.isPending ||
-                      processMutation.isPending
+                      processMutation.isPending ||
+                      doc.status === "processing"
                     }
                     aria-label={`Delete ${doc.filename}`}
                     className="rounded-lg border border-red-900/60 p-2 text-red-400 hover:bg-red-950 disabled:opacity-50"

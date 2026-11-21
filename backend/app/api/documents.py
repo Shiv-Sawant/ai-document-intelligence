@@ -2,12 +2,20 @@ import uuid
 
 from pathlib import Path
 
-from fastapi import APIRouter, HTTPException, status, UploadFile, Depends, File
+from fastapi import (
+    APIRouter,
+    BackgroundTasks,
+    HTTPException,
+    status,
+    UploadFile,
+    Depends,
+    File,
+)
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse
 
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, delete
+from sqlalchemy import select, delete, update
 
 from app.api.auth import get_current_user
 from app.core.database import get_db
@@ -18,6 +26,7 @@ from app.services.text_extractor import extract_text
 from app.services.text_chunker import chunk_text
 from app.services.embedding_service import generate_embedding
 from app.services.text_extractor import extract_text
+from app.services.document_processor import process_document_background
 
 import logging
 
@@ -242,9 +251,10 @@ async def extract_document_text(
     }
 
 
-@router.post("/{document_id}/process")
+@router.post("/{document_id}/process", status_code=status.HTTP_202_ACCEPTED)
 async def process_document(
     document_id: uuid.UUID,
+    background_tasks: BackgroundTasks,
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
@@ -269,64 +279,37 @@ async def process_document(
             detail="Document is already processing",
         )
 
-    document.status = "processing"
-    document.error_message = None
-    await db.commit()
-
-    try:
-        pages = await run_in_threadpool(extract_text, document.storage_path)
-
-        chunks = chunk_text(pages)
-        if not chunks:
-            raise ValueError("No extractable text found")
-
-        new_chunks = []
-
-        for chunk in chunks:
-            embedding = await generate_embedding(chunk["content"])
-
-            new_chunks.append(
-                DocumentChunk(
-                    document_id=document.id,
-                    chunk_index=chunk["chunk_index"],
-                    page_number=chunk["page_number"],
-                    content=chunk["content"],
-                    embedding=embedding,
-                )
-            )
-
-        await db.execute(
-            delete(DocumentChunk).where(DocumentChunk.document_id == document_id)
+    claim = await db.execute(
+        update(Document)
+        .where(
+            Document.id == document_id,
+            Document.user_id == user.id,
+            Document.status != "processing",
         )
+        .values(
+            status="processing",
+            error_message=None,
+        )
+        .returning(Document.id)
+    )
+    claimed_id = claim.scalar_one_or_none
 
-        db.add_all(new_chunks)
-
-        document.status = "completed"
-        document.error_message = None
-
-        await db.commit()
-
-        return {
-            "document_id": str(document.id),
-            "status": "completed",
-            "pages_extracted": len(pages),
-            "chunks_created": len(new_chunks),
-        }
-
-    except Exception:
+    if claimed_id is None:
         await db.rollback()
 
-        logger.exception("Document processing failed")
-
-        document.status = "failed"
-        document.error_message = "Document processing failed"
-
-        await db.commit()
-
         raise HTTPException(
-            status_code=500,
-            detail="Document processing failed",
+            status_code=409,
+            detail="Document is already processing",
         )
+
+    await db.commit()
+
+    background_tasks.add_task(process_document_background, document_id)
+    return {
+        "document_id": str(document.id),
+        "status": "processing",
+        "message": "Document processing started",
+    }
 
 
 @router.get("/{document_id}/file")

@@ -1,18 +1,19 @@
 import { api } from "./client";
 
+export type DocumentStatus = | 'uploaded' | 'processing' | 'completed' | 'failed'
+
 export interface Document {
     id: string;
     filename: string;
-    status: string;
+    status: DocumentStatus;
     created_at?: string;
     error_message?: string | null;
 }
 
 export interface ProcessResult {
     document_id: string
-    status: string
-    pages_extracted: number
-    chunks_created: number
+    status: "processing"
+    message:string
 }
 
 export async function getDocuments(): Promise<Document[]> {
@@ -23,7 +24,7 @@ export async function getDocuments(): Promise<Document[]> {
 export async function uploadDocument(file: File): Promise<Document> {
     const formData = new FormData()
     formData.append("file", file, file.name);
-    
+
     const response = await api.post<Document>("/api/documents/upload", formData)
     return response.data
 }

@@ -1,12 +1,29 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { deleteDocument, getDocuments, processDocument, uploadDocument } from "../api/document"
+import { useAuth } from "./useAuth"
 
 const DOCUMENTS_KEY = ['documents']
 
 export function useDocuments() {
+    const { isAuthenticated, user } = useAuth()
+
     return useQuery({
-        queryKey: DOCUMENTS_KEY,
-        queryFn: getDocuments
+        queryKey: ['documents', user?.id],
+        queryFn: getDocuments,
+        enabled: isAuthenticated && Boolean(user?.id),
+
+        refetchInterval: (query) => {
+            const documents = query.state.data
+            if (!documents) return false
+
+            const hasProcessingDocuments = documents.some(
+                (doc) => doc.status == 'processing'
+            )
+
+            return hasProcessingDocuments ? 2000 : false
+        },
+
+        refetchIntervalInBackground: false
     })
 }
 
