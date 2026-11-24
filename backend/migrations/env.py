@@ -7,9 +7,7 @@ from sqlalchemy.ext.asyncio import async_engine_from_config
 
 from app.core.config import settings
 from app.core.database import Base
-from app.models.user import User
-from app.models.document import Document
-from app.models.document_chunk import DocumentChunk
+import app.models
 
 from alembic import context
 

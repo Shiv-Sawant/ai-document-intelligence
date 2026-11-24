@@ -12,10 +12,11 @@ const AppRoutes = () => {
       <Route path='/' element={<Navigate to='/login' replace />} />
       <Route path='/login' element={<LoginPage />} />
       <Route path='/register' element={<RegisterPage />} />
-      <Route path='/chat' element={<ChatPage />} />
 
       <Route element={<ProtectedRoute />} >
         <Route path='/dashboard' element={<DashboardPage />} />
+      <Route path='/chat' element={<ChatPage />} />
+      <Route path='/chat:conversationId' element={<ChatPage />} />
       </Route>
 
       <Route path='*' element={<Navigate to='/login' replace />} />
