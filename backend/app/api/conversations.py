@@ -15,6 +15,7 @@ from app.schemas.conversation import (
 )
 from app.services.search_service import semantic_search
 from app.services.rag_service import generate_rag_answer
+from app.services.query_rewriter import rewrite_query
 from app.core.database import get_db
 from app.api.auth import get_current_user
 
@@ -41,6 +42,32 @@ async def get_owned_conversation(
         )
 
     return conversation
+
+
+async def get_recent_history(
+    conversation_id: uuid.UUID,
+    db: AsyncSession,
+    limit: int = 8,
+) -> list[dict[str, str]]:
+    result = await db.execute(
+        select(ChatMessage)
+        .where(ChatMessage.conversation_id == conversation_id)
+        .order_by(
+            ChatMessage.created_at.desc(),
+            ChatMessage.id.asc(),
+        )
+        .limit(limit),
+    )
+
+    messages = result.scalars().all()
+
+    return [
+        {
+            "role": message.role,
+            "content": message.content,
+        }
+        for message in reversed(messages)
+    ]
 
 
 @router.post(
@@ -132,13 +159,20 @@ async def ask_in_conversation(
         db,
     )
 
-    print("Conversation type:", type(conversation))
-    print("Conversation value:", conversation)
+    history = await get_recent_history(
+        conversation_id,
+        db,
+    )
+
+    search_query = await rewrite_query(
+        question=data.query,
+        history=history,
+    )
 
     matches = await semantic_search(
         db=db,
         user_id=current_user.id,
-        query=data.query,
+        query=search_query,
         document_id=data.document_id,
         top_k=data.top_k,
     )
@@ -147,6 +181,7 @@ async def ask_in_conversation(
         answer = await generate_rag_answer(
             question=data.query,
             matches=matches,
+            history=history
         )
     else:
         answer("I couldn't find relevant information " "in the uploaded documents.")
