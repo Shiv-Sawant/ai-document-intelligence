@@ -38,7 +38,13 @@ export default function ProtectedRoute() {
         );
     }
 
-    if (!isAuthenticated) return <Navigate to='/login' replace />
+    if (!isAuthenticated) {
+        console.trace("[PROTECTED ROUTE] Redirecting to login");
+
+        return (
+            <Navigate to='/login' replace />
+        )
+    }
 
     return <Outlet />
 

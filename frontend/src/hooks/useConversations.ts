@@ -56,8 +56,8 @@ export function useDeleteConversation() {
 
     return useMutation({
         mutationFn: deleteConversation,
-        onSuccess: () => {
-            queryClient.invalidateQueries({
+        onSettled: () => {
+            void queryClient.invalidateQueries({
                 queryKey: ["conversations"],
             });
 

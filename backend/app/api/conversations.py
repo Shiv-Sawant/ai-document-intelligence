@@ -120,7 +120,7 @@ async def get_messages(
 
 
 @router.delete(
-    "/{conversation_id}/messages",
+    "/{conversation_id}",
     status_code=status.HTTP_204_NO_CONTENT,
 )
 async def delete_conversation(

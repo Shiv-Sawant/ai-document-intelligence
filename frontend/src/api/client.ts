@@ -30,7 +30,12 @@ api.interceptors.response.use((response) => response,
 
             const belongsToCurrentSession = Boolean(currentToken) && requestAuthorization == `Bearer ${currentToken}`
 
+            
             if (!isLoginRequest && belongsToCurrentSession) {
+                console.warn("[AUTH] Unauthorized response", {
+                    url,
+                    status: error.response?.status,
+                });
                 window.dispatchEvent(new Event(AUTH_UNAUTHORIZED_EVENT))
             }
         }

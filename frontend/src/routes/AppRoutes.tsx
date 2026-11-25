@@ -16,7 +16,7 @@ const AppRoutes = () => {
       <Route element={<ProtectedRoute />} >
         <Route path='/dashboard' element={<DashboardPage />} />
       <Route path='/chat' element={<ChatPage />} />
-      <Route path='/chat:conversationId' element={<ChatPage />} />
+      <Route path='/chat/:conversationId' element={<ChatPage />} />
       </Route>
 
       <Route path='*' element={<Navigate to='/login' replace />} />

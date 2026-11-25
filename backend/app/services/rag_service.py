@@ -6,6 +6,13 @@ import random
 import asyncio
 
 from app.core.config import settings
+from app.services.citation_validator import validate_citations
+
+import logging
+
+import re
+
+logger = logging.getLogger(__name__)
 
 client = genai.Client(api_key=settings.GEMINI_API_KEY)
 
@@ -93,4 +100,37 @@ LATEST USER QUESTION:
     if response is None or not response.text:
         raise ValueError("Gemini returned no answer")
 
-    return response.text
+    answer = response.text
+
+    validation = validate_citations(answer, len(matches))
+
+    if not validation.is_valid:
+        logger.warning(
+            "AI referenced nonexistent sources: %s",
+            validation.invalid_numbers,
+        )
+
+    # Remove invalid citation references.
+    from app.services.citation_validator import CITATION_GROUP
+
+    valid_numbers = set(range(1, len(matches) + 1))
+
+    def clean_citation(match):
+        numbers = [int(n) for n in re.findall(r"\d+", match.group())]
+
+        remaining = [n for n in numbers if n in valid_numbers]
+
+        if not remaining:
+            return ""
+
+        return "[" + ", ".join(f"Source {n}" for n in remaining) + "]"
+
+    answer = CITATION_GROUP.sub(
+        clean_citation,
+        answer,
+    )
+
+    if not validation.has_citations:
+        logger.warning("AI answer generated without citations")
+
+    return answer

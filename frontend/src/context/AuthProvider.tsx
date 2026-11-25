@@ -16,6 +16,10 @@ export default function AuthProvider({ children }: AuthProviderProps) {
     const [token, setToken] = useState<string | null>(() => sessionStorage.getItem('access_token'))
 
     const logout = useCallback(() => {
+        console.trace("[AUTH] logout called");
+        console.warn("[AUTH] logout() called");
+        console.trace("[AUTH] Logout stack trace");
+
         sessionStorage.removeItem('access_token')
         queryClient.clear()
         setToken(null)
@@ -27,14 +31,31 @@ export default function AuthProvider({ children }: AuthProviderProps) {
         return () => window.removeEventListener(AUTH_UNAUTHORIZED_EVENT, logout)
     }, [logout])
 
+
     const userQuery = useQuery({
         queryKey: ['auth', 'me', token],
         queryFn: getCurrentUser,
         enabled: Boolean(token),
         retry: false,
-        staleTime: 0,
-        refetchOnWindowFocus: true
+        staleTime: 60_000,
+        refetchOnWindowFocus: false
     })
+
+    useEffect(() => {
+        console.log("[AUTH STATE]", {
+            pathname: window.location.pathname,
+            hasToken: Boolean(token),
+            queryStatus: userQuery.status,
+            isSuccess: userQuery.isSuccess,
+            isError: userQuery.isError,
+        });
+    }, [
+        token,
+        userQuery.status,
+        userQuery.isSuccess,
+        userQuery.isError,
+    ]);
+
 
     const loginMutation = useMutation({
         mutationFn: loginUser,
@@ -53,7 +74,7 @@ export default function AuthProvider({ children }: AuthProviderProps) {
     const value = useMemo(() => ({
         user: token ? (userQuery.data ?? null) : null,
         isAuthenticated: Boolean(token) && userQuery.isSuccess,
-        
+
         isCheckingAuth: Boolean(token) && userQuery.isPending,
 
         authError: Boolean(token) && userQuery.isError,
