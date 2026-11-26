@@ -5,3 +5,4 @@
 **/uploads/
 .git-backup/
 main-ref-backup.txt
+.env.deploy

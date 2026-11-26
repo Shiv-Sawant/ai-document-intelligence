@@ -3,7 +3,7 @@ import axios from "axios";
 export const AUTH_UNAUTHORIZED_EVENT = "auth:unauthorized"
 
 export const api = axios.create({
-    baseURL: import.meta.env.VITE_API_BASE_URL,
+    baseURL: import.meta.env.VITE_API_BASE_URL ?? "",
     timeout: 30000,
 })
 

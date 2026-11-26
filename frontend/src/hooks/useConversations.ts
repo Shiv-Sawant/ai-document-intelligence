@@ -17,7 +17,12 @@ export function useConversationMessages(conversationId: string | null) {
 
     return useQuery({
         queryKey: ['conversation-messages', user?.id, conversationId],
-        queryFn: () => getConversationMessages(conversationId),
+        queryFn: () => {
+            if (!conversationId) {
+                throw new Error("Conversation ID is required");
+            }
+            getConversationMessages(conversationId)
+        },
         enabled: isAuthenticated && Boolean(user?.id) && Boolean(conversationId)
     })
 }

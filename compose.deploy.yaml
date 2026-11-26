@@ -1,0 +1,72 @@
+
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    restart: unless-stopped
+
+    environment:
+      POSTGRES_USER: ai_user
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Required}
+      POSTGRES_DB: ai_documents
+
+    volumes:
+      - deploy_postgres_data:/var/lib/postgresql/data
+      - ./deploy/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - pg_isready -U ai_user -d ai_documents
+      interval: 5s
+      timeout: 5s
+      retries: 15
+
+    networks:
+      - private
+
+  backend:
+    build:
+      context: ./backend
+
+    restart: unless-stopped
+
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?Required}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:?Required}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:?Required}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:?Required}
+
+    depends_on:
+      db:
+        condition: service_healthy
+
+    volumes:
+      - deploy_uploads:/app/uploads
+
+    networks:
+      - private
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_URL: ""
+
+    restart: unless-stopped
+
+    ports:
+      - "127.0.0.1:8088:80"
+
+    depends_on:
+      - backend
+
+    networks:
+      - private
+
+volumes:
+  deploy_postgres_data:
+  deploy_uploads:
+
+networks:
+  private:
+    driver: bridge
