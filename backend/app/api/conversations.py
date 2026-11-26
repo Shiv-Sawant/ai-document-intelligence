@@ -1,4 +1,6 @@
 import uuid
+import logging
+
 
 from fastapi import APIRouter, HTTPException, Response, status, Depends
 from sqlalchemy import select, delete
@@ -20,6 +22,8 @@ from app.core.database import get_db
 from app.api.auth import get_current_user
 
 router = APIRouter(prefix="/api/conversations", tags=["Conversations"])
+
+logger = logging.getLogger(__name__)
 
 
 async def get_owned_conversation(
@@ -113,7 +117,7 @@ async def get_messages(
     result = await db.execute(
         select(ChatMessage)
         .where(ChatMessage.conversation_id == conversation_id)
-        .order_by(ChatMessage.created_at.asc(), ChatMessage.id.desc())
+        .order_by(ChatMessage.created_at.asc())
     )
 
     return result.scalars().all()
@@ -178,13 +182,23 @@ async def ask_in_conversation(
     )
 
     if matches:
-        answer = await generate_rag_answer(
-            question=data.query,
-            matches=matches,
-            history=history
-        )
+        try:
+            answer = await generate_rag_answer(
+                question=data.query,
+                matches=matches,
+                history=history,
+            )
+        except Exception:
+            logger.exception("AI answer generation failed")
+
+            await db.rollback()
+
+            raise HTTPException(
+                status_code=503,
+                detail="AI service is temporarily unavailable. Please retry.",
+            )
     else:
-        answer("I couldn't find relevant information " "in the uploaded documents.")
+        answer = "I couldn't find relevant information " "in the uploaded documents."
 
     sources = [
         {
@@ -198,11 +212,16 @@ async def ask_in_conversation(
         for index, match in enumerate(matches, start=1)
     ]
 
+    from datetime import datetime, timedelta, timezone
+
+    now = datetime.now(timezone.utc)
+
     user_message = ChatMessage(
         conversation_id=conversation_id,
         role="user",
         content=data.query,
         sources=None,
+        created_at=now,
     )
 
     assistant_message = ChatMessage(
@@ -210,6 +229,7 @@ async def ask_in_conversation(
         role="assistant",
         content=answer,
         sources=sources,
+        created_at=now + timedelta(microseconds=1),
     )
 
     db.add_all([user_message, assistant_message])
