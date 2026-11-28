@@ -21,7 +21,7 @@ export function useConversationMessages(conversationId: string | null) {
             if (!conversationId) {
                 throw new Error("Conversation ID is required");
             }
-            getConversationMessages(conversationId)
+            return getConversationMessages(conversationId)
         },
         enabled: isAuthenticated && Boolean(user?.id) && Boolean(conversationId)
     })
